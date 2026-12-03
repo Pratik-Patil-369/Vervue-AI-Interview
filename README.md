@@ -4,6 +4,9 @@
 
 # Vervue — AI Video Interviewer
 
+**Live App:** https://vervue-frontend.onrender.com  
+**Backend API / Docs:** https://vervue-ai-interview.onrender.com/docs
+
 **Vervue** is a full-stack AI Video Interviewer for conducting structured, resume-aware mock interviews. It pairs a modular React + TypeScript candidate UI with a FastAPI backend, PyMuPDF resume parsing, Gemini / OpenAI-compatible question generation and evaluation, neural TTS (`edge-tts`), SQLite persistence, and an optional LiveKit + Beyond Presence live video avatar worker.
 
 ## Screenshots
