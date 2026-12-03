@@ -1,0 +1,27 @@
+services:
+  backend:
+    build: ./backend
+    env_file: .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - interviewer_data:/app/data
+    environment:
+      - DATABASE_URL=sqlite:////app/data/interviews.db
+  avatar:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.avatar
+    env_file: .env
+    depends_on:
+      - backend
+  frontend:
+    build: ./frontend
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+volumes:
+  interviewer_data:

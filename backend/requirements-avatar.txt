@@ -1,0 +1,7 @@
+# Optional dependencies for the live avatar worker; install separately from the API image.
+livekit-agents>=1.0
+livekit-plugins-bey>=0.1
+livekit-plugins-openai>=1.0
+livekit-plugins-deepgram>=1.0
+livekit-plugins-cartesia>=1.0
+livekit-plugins-silero>=1.0
