@@ -52,6 +52,8 @@ export default function App() {
   const ttsAudio = useRef<HTMLAudioElement | null>(null);
   const ttsUrlRef = useRef<string | null>(null);
   const roomRef = useRef<Room | null>(null);
+  const questionRef = useRef('');
+  questionRef.current = question;
 
   const speech = useSpeechRecognition(
     (text) => setAnswer((prev) => (prev ? `${prev.trimEnd()} ` : '') + text),
@@ -208,8 +210,19 @@ export default function App() {
           avatarAudio.current.play().catch(() => {});
         }
       });
+      const sendCurrentQuestion = () => {
+        const q = questionRef.current;
+        if (q && room.state === 'connected') {
+          const payload = new TextEncoder().encode(JSON.stringify({ type: 'ask_question', question: q }));
+          room.localParticipant.publishData(payload, { reliable: true }).catch(() => {});
+        }
+      };
+      room.on(RoomEvent.ParticipantConnected, sendCurrentQuestion);
       room.on(RoomEvent.Disconnected, () => setAvatarStatus('Avatar disconnected'));
       await room.connect(tokenData.server_url, tokenData.participant_token);
+      if (room.remoteParticipants.size > 0) {
+        sendCurrentQuestion();
+      }
       try {
         await room.localParticipant.setMicrophoneEnabled(true);
       } catch {

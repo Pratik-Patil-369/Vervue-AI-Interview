@@ -57,6 +57,8 @@ async def entrypoint(ctx: JobContext):
         api_key=os.getenv("BEY_API_KEY") or os.environ["BEYOND_PRESENCE_API_KEY"],
     )
 
+    spoken_state = {"last_q": None, "received_from_client": False}
+
     @ctx.room.on("data_received")
     def on_data(packet):
         try:
@@ -65,6 +67,10 @@ async def entrypoint(ctx: JobContext):
             return
         if payload.get("type") == "ask_question" and payload.get("question"):
             q = str(payload["question"])
+            if spoken_state["last_q"] == q:
+                return
+            spoken_state["last_q"] = q
+            spoken_state["received_from_client"] = True
             print(f"[agent] data_received ask_question: {q[:80]}", flush=True)
             asyncio.create_task(
                 session.generate_reply(
@@ -75,13 +81,16 @@ async def entrypoint(ctx: JobContext):
 
     await avatar.start(session, room=ctx.room)
     await session.start(agent=Interviewer(), room=ctx.room)
-    current_q = await asyncio.to_thread(_fetch_question_sync, ctx.room.name)
-    print(f"[agent] fetched current_q={bool(current_q)} for room={ctx.room.name}", flush=True)
-    if current_q:
-        await session.generate_reply(
-            instructions=f"Give a brief 1-sentence welcome, then read this exact interview question word-for-word without adding extra questions: {current_q}",
-            allow_interruptions=False,
-        )
+    await asyncio.sleep(1.5)
+    if not spoken_state["received_from_client"]:
+        current_q = await asyncio.to_thread(_fetch_question_sync, ctx.room.name)
+        print(f"[agent] fallback fetched current_q={bool(current_q)} for room={ctx.room.name}", flush=True)
+        if current_q and spoken_state["last_q"] != current_q:
+            spoken_state["last_q"] = current_q
+            await session.generate_reply(
+                instructions=f"Give a brief 1-sentence welcome, then read this exact interview question word-for-word without adding extra questions: {current_q}",
+                allow_interruptions=False,
+            )
     else:
         await session.generate_reply(instructions="Welcome the candidate and let them know the interview is ready.")
 
