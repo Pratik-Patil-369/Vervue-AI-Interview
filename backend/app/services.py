@@ -25,12 +25,15 @@ async def llm_json(prompt: str):
     body = {"model": settings.openai_model, "temperature": 0.4,
             "messages": [{"role": "system", "content": INTERVIEWER_SYSTEM_PROMPT},
                          {"role": "user", "content": prompt}]}
-    async with httpx.AsyncClient(timeout=45) as client:
-        r = await client.post(url, headers=headers, json=body)
-        r.raise_for_status()
-        content = r.json()["choices"][0]["message"]["content"]
-        content = content.strip().removeprefix("```json").removesuffix("```").strip()
-        return json.loads(content)
+    try:
+        async with httpx.AsyncClient(timeout=45) as client:
+            r = await client.post(url, headers=headers, json=body)
+            r.raise_for_status()
+            content = r.json()["choices"][0]["message"]["content"]
+            content = content.strip().removeprefix("```json").removesuffix("```").strip()
+            return json.loads(content)
+    except Exception:
+        return None
 
 async def make_questions(role: str, jd: str, resume: str):
     result = await llm_json("Create 5 concise interview questions as plain strings tailored to the role, job description and resume. Include a mix of technical, project and behavioral questions. JSON: {\"questions\":[\"question 1\", ...]}\nROLE: " + role + "\nJOB: " + jd[:5000] + "\nRESUME: " + resume[:5000])

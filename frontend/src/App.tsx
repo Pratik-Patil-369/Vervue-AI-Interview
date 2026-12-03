@@ -52,6 +52,7 @@ export default function App() {
   const ttsAudio = useRef<HTMLAudioElement | null>(null);
   const ttsUrlRef = useRef<string | null>(null);
   const roomRef = useRef<Room | null>(null);
+  const avatarTimeoutRef = useRef<number | null>(null);
   const questionRef = useRef('');
   questionRef.current = question;
 
@@ -187,6 +188,13 @@ export default function App() {
     setBusy(false);
   }
 
+  function clearAvatarTimeout() {
+    if (avatarTimeoutRef.current !== null) {
+      window.clearTimeout(avatarTimeoutRef.current);
+      avatarTimeoutRef.current = null;
+    }
+  }
+
   async function connectAvatar() {
     if (!interviewId) {
       setError('Create an interview first.');
@@ -194,15 +202,21 @@ export default function App() {
     }
     setBusy(true);
     setError('');
+    clearAvatarTimeout();
+    setAvatarStatus('Connecting live avatar...');
     try {
       stopDemoSpeech();
       roomRef.current?.disconnect();
       const tokenData = await createLiveKitToken(`interview-${interviewId}`, name || 'candidate');
       const room = new Room();
       roomRef.current = room;
+      let videoArrived = false;
       room.on(RoomEvent.TrackSubscribed, (track) => {
         if (track.kind === Track.Kind.Video && avatarVideo.current) {
+          videoArrived = true;
+          clearAvatarTimeout();
           track.attach(avatarVideo.current);
+          setAvatarMode('provider');
           setAvatarStatus('Live avatar connected');
         }
         if (track.kind === Track.Kind.Audio && avatarAudio.current) {
@@ -218,7 +232,11 @@ export default function App() {
         }
       };
       room.on(RoomEvent.ParticipantConnected, sendCurrentQuestion);
-      room.on(RoomEvent.Disconnected, () => setAvatarStatus('Avatar disconnected'));
+      room.on(RoomEvent.Disconnected, () => {
+        clearAvatarTimeout();
+        setAvatarMode('demo');
+        setAvatarStatus('Demo avatar preview');
+      });
       await room.connect(tokenData.server_url, tokenData.participant_token);
       if (room.remoteParticipants.size > 0) {
         sendCurrentQuestion();
@@ -228,11 +246,24 @@ export default function App() {
       } catch {
         setError('Connected to avatar, but microphone permission was denied.');
       }
-      setAvatarMode('provider');
-      setAvatarStatus('Connected · waiting for avatar video');
+      avatarTimeoutRef.current = window.setTimeout(() => {
+        if (!videoArrived) {
+          room.disconnect();
+          setAvatarMode('demo');
+          setAvatarStatus('Live avatar limit reached or offline · using demo voice');
+          if (questionRef.current) {
+            speakDemoQuestion(questionRef.current, true);
+          }
+        }
+      }, 10000);
     } catch (err: any) {
-      setError(err.message || 'Could not connect avatar');
-      setAvatarStatus('Demo avatar preview');
+      clearAvatarTimeout();
+      setAvatarMode('demo');
+      setAvatarStatus('Live avatar unavailable · using demo voice');
+      if (questionRef.current) {
+        speakDemoQuestion(questionRef.current, true);
+      }
+      setError((err.message || 'Live avatar unavailable') + ' — switched to demo voice.');
     } finally {
       setBusy(false);
     }
@@ -240,6 +271,7 @@ export default function App() {
 
   useEffect(
     () => () => {
+      clearAvatarTimeout();
       speech.stop();
       roomRef.current?.disconnect();
       stopDemoSpeech();
@@ -488,10 +520,20 @@ export default function App() {
                   <span>
                     <Volume2 size={14} /> {avatarStatus}
                   </span>
-                  <button onClick={connectAvatar} disabled={busy}>
-                    {avatarMode === 'demo' ? 'Connect live avatar' : 'Reconnect avatar'}
-                  </button>
                 </div>
+              </div>
+              <div className="avatar-bar">
+                <div className="avatar-bar-copy">
+                  <strong>{avatarMode === 'provider' ? 'Live AI Avatar Active' : 'Live AI Video Avatar'}</strong>
+                  <small>
+                    {avatarMode === 'provider'
+                      ? 'Streaming real-time video & voice'
+                      : 'Click to connect real-time video (auto-falls back to demo voice if limit reached)'}
+                  </small>
+                </div>
+                <button className="avatar-connect-btn" onClick={connectAvatar} disabled={busy}>
+                  {busy ? 'Connecting...' : avatarMode === 'demo' ? 'Connect live avatar' : 'Reconnect avatar'}
+                </button>
               </div>
             </section>
 

@@ -10,3 +10,10 @@
 .voice-progress{display:flex;align-items:center;gap:9px;margin-top:10px;padding:9px 12px;border-radius:8px;background:#1b2038;border:1px solid #3c4361;font-size:11px;color:#dce1ef}
 .voice-dot{width:8px;height:8px;border-radius:50%;background:#ff6b6b;flex-shrink:0;animation:pulse 1.1s infinite ease-in-out}
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+.avatar-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:12px 14px;border-radius:10px;background:#191f36;border:1px solid #2f3754}
+.avatar-bar-copy{display:flex;flex-direction:column;gap:3px}
+.avatar-bar-copy strong{font-size:12px;color:#f5f6fc}
+.avatar-bar-copy small{font-size:10px;color:#9da5bf;line-height:1.4}
+.avatar-connect-btn{border:0;background:#c8f169;color:#111526;border-radius:8px;padding:9px 13px;font-weight:800;font-size:11px;white-space:nowrap;transition:.2s}
+.avatar-connect-btn:hover{background:#d8ff85;transform:translateY(-1px)}
+.avatar-connect-btn:disabled{opacity:.6;cursor:wait;transform:none}
